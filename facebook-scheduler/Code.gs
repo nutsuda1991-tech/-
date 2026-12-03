@@ -49,6 +49,7 @@ function createSheets() {
   posts.getRange(1, 1, 1, POST_HEADERS.length).setValues([POST_HEADERS]).setFontWeight('bold');
   posts.setFrozenRows(1);
   posts.getRange('C:C').setNumberFormat('@');       // เวลาเป็นข้อความ เช่น 08:00
+  posts.getRange('G:G').setNumberFormat('@');       // Post ID ยาว ต้องเป็นข้อความ ไม่งั้นกลายเป็น 1.14E+15
   posts.getRange('B:B').setNumberFormat('yyyy-mm-dd');
   posts.setColumnWidth(COL.CAPTION, 400);
   posts.getRange('D:D').setWrap(true);
