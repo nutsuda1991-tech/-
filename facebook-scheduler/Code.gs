@@ -22,7 +22,7 @@ const CONFIG = {
 const COL = { PAGE: 1, DATE: 2, TIME: 3, CAPTION: 4, IMAGE: 5, STATUS: 6, POST_ID: 7, NOTE: 8 };
 const POST_HEADERS = ['เพจ', 'วันที่', 'เวลา', 'แคปชั่น', 'รูป (ชื่อไฟล์ หรือ ลิงก์ Drive)', 'สถานะ', 'Post ID', 'หมายเหตุ'];
 const PAGE_HEADERS = ['รหัสเพจ (ใช้ในชีต Posts)', 'ชื่อเพจบน Facebook', 'Page ID'];
-const STATUS = { DONE: 'ตั้งเวลาแล้ว', READY: 'พร้อม', WAIT: 'รอคิว', ERROR: 'ผิดพลาด' };
+const STATUS = { DONE: 'ตั้งเวลาแล้ว', READY: 'พร้อม', WAIT: 'รอคิว', ERROR: 'ผิดพลาด', CANCELLED: 'ยกเลิกแล้ว' };
 
 // ---------------------------------------------------------------- เมนู
 
@@ -173,18 +173,12 @@ function processPosts_(doPost) {
   const started = Date.now();
   const sheet = getSheet_(CONFIG.SHEET_POSTS);
   const last = sheet.getLastRow();
-  if (last < 2) { notify_('ชีต Posts ยังไม่มีข้อมูล'); return; }
+  if (last < 2) { notify_('ชีต Posts ยังไม่มีข้อมูล'); return 'ชีต Posts ยังไม่มีข้อมูล'; }
 
-  const ssTz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
   const range = sheet.getRange(2, 1, last - 1, POST_HEADERS.length);
   const values = range.getValues();
   const display = range.getDisplayValues();
-  const pages = readPages_();
-  const folder = getImageFolder_();
-  const props = PropertiesService.getScriptProperties();
-  const nowSec = Math.floor(Date.now() / 1000);
-  const minSec = nowSec + CONFIG.MIN_MINUTES_AHEAD * 60;
-  const maxSec = nowSec + CONFIG.MAX_DAYS_AHEAD * 86400;
+  const ctx = buildContext_();
 
   const count = { done: 0, ready: 0, wait: 0, error: 0, skipped: 0 };
   let outOfTime = false;
@@ -192,46 +186,15 @@ function processPosts_(doPost) {
   for (let i = 0; i < values.length; i++) {
     const row = values[i];
     const rowNum = i + 2;
-    if (String(row[COL.STATUS - 1]).trim() === STATUS.DONE) { count.skipped++; continue; }
+    const st = String(row[COL.STATUS - 1]).trim();
+    if (st === STATUS.DONE || st === STATUS.CANCELLED) { count.skipped++; continue; }
     if (!String(row[COL.PAGE - 1]).trim() && !String(row[COL.CAPTION - 1]).trim()) continue; // แถวว่าง
 
     if (doPost && Date.now() - started > CONFIG.MAX_RUN_MS) { outOfTime = true; break; }
 
-    let status, postId = '', note = '';
-    try {
-      const key = String(row[COL.PAGE - 1]).trim().toLowerCase();
-      const page = pages[key];
-      if (!page) throw new Error('ไม่รู้จักเพจ "' + row[COL.PAGE - 1] + '" (ต้องตรงกับรหัสเพจในชีต Pages)');
-      const token = props.getProperty('PAGE_TOKEN_' + page.id);
-      if (!token) throw new Error('ยังไม่มี token ของเพจนี้ (ทำขั้น "เชื่อมเพจ Facebook" ใหม่)');
-
-      const ts = toTimestamp_(row[COL.DATE - 1], display[i][COL.TIME - 1], ssTz);
-      const caption = String(row[COL.CAPTION - 1]).trim();
-      const imageVal = String(row[COL.IMAGE - 1]).trim();
-      if (!caption && !imageVal) throw new Error('ไม่มีทั้งแคปชั่นและรูป');
-      const image = imageVal ? resolveImage_(imageVal, folder) : null;
-
-      if (ts < minSec) throw new Error('เลยเวลาแล้ว (ต้องตั้งล่วงหน้าอย่างน้อย ' + CONFIG.MIN_MINUTES_AHEAD + ' นาที)');
-      if (ts > maxSec) {
-        status = STATUS.WAIT;
-        note = 'เกิน ' + CONFIG.MAX_DAYS_AHEAD + ' วัน ระบบรายวันจะตั้งเวลาให้เมื่อถึงคิว';
-        count.wait++;
-      } else if (!doPost) {
-        status = STATUS.READY;
-        note = 'จะโพสต์ ' + formatTs_(ts) + (image ? ' พร้อมรูป ' + image.getName() : ' (ไม่มีรูป)');
-        count.ready++;
-      } else {
-        postId = publishScheduled_(page.id, token, caption, image, ts);
-        status = STATUS.DONE;
-        note = 'จะขึ้นเพจ ' + formatTs_(ts);
-        count.done++;
-      }
-    } catch (e) {
-      status = STATUS.ERROR;
-      note = e.message;
-      count.error++;
-    }
-    sheet.getRange(rowNum, COL.STATUS, 1, 3).setValues([[status, postId, note]]);
+    const r = evaluateRow_(row, display[i][COL.TIME - 1], ctx, doPost);
+    count[r.kind]++;
+    sheet.getRange(rowNum, COL.STATUS, 1, 3).setValues([[r.status, r.postId, r.note]]);
     if (doPost) SpreadsheetApp.flush(); // บันทึกทันทีทีละแถว กันโพสต์ซ้ำ
   }
 
@@ -243,6 +206,62 @@ function processPosts_(doPost) {
     : 'พร้อมโพสต์ ' + count.ready + ' | รอคิว (เกิน 29 วัน) ' + count.wait + ' | ผิดพลาด ' + count.error +
       ' | ตั้งเวลาไปแล้ว ' + count.skipped + '\nดูรายละเอียดในคอลัมน์ "หมายเหตุ"';
   notify_(msg);
+  return msg;
+}
+
+/** ข้อมูลที่ใช้ร่วมกันตอนตรวจ/ตั้งเวลาหลายแถว */
+function buildContext_() {
+  const nowSec = Math.floor(Date.now() / 1000);
+  return {
+    pages: readPages_(),
+    folder: getImageFolder_(),
+    props: PropertiesService.getScriptProperties(),
+    ssTz: SpreadsheetApp.getActive().getSpreadsheetTimeZone(),
+    minSec: nowSec + CONFIG.MIN_MINUTES_AHEAD * 60,
+    maxSec: nowSec + CONFIG.MAX_DAYS_AHEAD * 86400,
+  };
+}
+
+/**
+ * ตรวจ (และถ้า doPost ก็ส่งเข้า Facebook) 1 แถว
+ * คืน { kind: done|ready|wait|error, status, postId, note }
+ */
+function evaluateRow_(row, timeText, ctx, doPost) {
+  try {
+    const page = pageOfKey_(row[COL.PAGE - 1], ctx.pages);
+    const token = tokenOf_(page, ctx.props);
+    const ts = toTimestamp_(row[COL.DATE - 1], timeText, ctx.ssTz);
+    const caption = String(row[COL.CAPTION - 1]).trim();
+    const imageVal = String(row[COL.IMAGE - 1]).trim();
+    if (!caption && !imageVal) throw new Error('ไม่มีทั้งแคปชั่นและรูป');
+    const image = imageVal ? resolveImage_(imageVal, ctx.folder) : null;
+
+    if (ts < ctx.minSec) throw new Error('เลยเวลาแล้ว (ต้องตั้งล่วงหน้าอย่างน้อย ' + CONFIG.MIN_MINUTES_AHEAD + ' นาที)');
+    if (ts > ctx.maxSec) {
+      return { kind: 'wait', status: STATUS.WAIT, postId: '',
+        note: 'เกิน ' + CONFIG.MAX_DAYS_AHEAD + ' วัน ระบบรายวันจะตั้งเวลาให้เมื่อถึงคิว' };
+    }
+    if (!doPost) {
+      return { kind: 'ready', status: STATUS.READY, postId: '',
+        note: 'จะโพสต์ ' + formatTs_(ts) + (image ? ' พร้อมรูป ' + image.getName() : ' (ไม่มีรูป)') };
+    }
+    const postId = publishScheduled_(page.id, token, caption, image, ts);
+    return { kind: 'done', status: STATUS.DONE, postId: String(postId), note: 'จะขึ้นเพจ ' + formatTs_(ts) };
+  } catch (e) {
+    return { kind: 'error', status: STATUS.ERROR, postId: '', note: e.message };
+  }
+}
+
+function pageOfKey_(rawKey, pages) {
+  const page = pages[String(rawKey).trim().toLowerCase()];
+  if (!page) throw new Error('ไม่รู้จักเพจ "' + rawKey + '" (ต้องตรงกับรหัสเพจในชีต Pages)');
+  return page;
+}
+
+function tokenOf_(page, props) {
+  const token = props.getProperty('PAGE_TOKEN_' + page.id);
+  if (!token) throw new Error('ยังไม่มี token ของเพจนี้ (ทำขั้น "เชื่อมเพจ Facebook" ใหม่)');
+  return token;
 }
 
 /** ส่งโพสต์แบบตั้งเวลาเข้า Facebook คืนค่า post id */
@@ -327,26 +346,31 @@ function resolveImage_(val, folder) {
 
 /** วันที่ + เวลา (เวลาไทย) -> unix seconds */
 function toTimestamp_(dateVal, timeText, ssTz) {
-  let ymd;
-  if (dateVal instanceof Date) {
-    ymd = Utilities.formatDate(dateVal, ssTz, 'yyyy-MM-dd');
-  } else {
-    const s = String(dateVal).trim();
-    let m;
-    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
-      ymd = fixYear_(+m[1]) + '-' + pad_(+m[2]) + '-' + pad_(+m[3]);
-    } else if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) { // วัน/เดือน/ปี
-      ymd = fixYear_(+m[3]) + '-' + pad_(+m[2]) + '-' + pad_(+m[1]);
-    } else {
-      throw new Error('อ่านวันที่ไม่ได้: "' + s + '" (ใช้ 2026-12-05 หรือ 5/12/2026)');
-    }
-  }
-  const t = String(timeText).trim().match(/^(\d{1,2})[:.](\d{2})/);
-  if (!t) throw new Error('อ่านเวลาไม่ได้: "' + timeText + '" (ใช้ 08:00 หรือ 17:00)');
-  const iso = ymd + 'T' + pad_(+t[1]) + ':' + t[2] + ':00' + CONFIG.TZ_OFFSET;
+  const iso = toYmd_(dateVal, ssTz) + 'T' + normTime_(timeText) + ':00' + CONFIG.TZ_OFFSET;
   const ms = Date.parse(iso);
   if (isNaN(ms)) throw new Error('วันที่/เวลาไม่ถูกต้อง: ' + iso);
   return Math.floor(ms / 1000);
+}
+
+/** ค่าวันที่จากชีต (Date หรือข้อความ) -> 'yyyy-MM-dd' */
+function toYmd_(dateVal, ssTz) {
+  if (dateVal instanceof Date) return Utilities.formatDate(dateVal, ssTz, 'yyyy-MM-dd');
+  const s = String(dateVal).trim();
+  let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
+    return fixYear_(+m[1]) + '-' + pad_(+m[2]) + '-' + pad_(+m[3]);
+  }
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) { // วัน/เดือน/ปี
+    return fixYear_(+m[3]) + '-' + pad_(+m[2]) + '-' + pad_(+m[1]);
+  }
+  throw new Error('อ่านวันที่ไม่ได้: "' + s + '" (ใช้ 2026-12-05 หรือ 5/12/2026)');
+}
+
+/** '8:00', '08.00', '17:00' -> 'HH:mm' */
+function normTime_(timeText) {
+  const t = String(timeText).trim().match(/^(\d{1,2})[:.](\d{2})/);
+  if (!t || +t[1] > 23 || +t[2] > 59) throw new Error('อ่านเวลาไม่ได้: "' + timeText + '" (ใช้ 08:00 หรือ 17:00)');
+  return pad_(+t[1]) + ':' + t[2];
 }
 
 function fixYear_(y) { return y > 2400 ? y - 543 : y; } // รองรับปี พ.ศ.
@@ -373,6 +397,12 @@ function graphGet_(path, params) {
 
 function graphPost_(path, payload) {
   const res = UrlFetchApp.fetch(graphUrl_(path), { method: 'post', payload: payload, muteHttpExceptions: true });
+  return parseGraph_(res);
+}
+
+function graphDelete_(path, token) {
+  const res = UrlFetchApp.fetch(graphUrl_(path) + '?access_token=' + encodeURIComponent(token),
+    { method: 'delete', muteHttpExceptions: true });
   return parseGraph_(res);
 }
 

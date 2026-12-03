@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #f4f6f3; --card: #fff; --ink: #1d2a22; --muted: #6b766f; --line: #e3e8e3;
+    --brand: #1f7a3d; --brand-ink: #fff;
+    --ok: #1f7a3d; --ok-bg: #e3f3e8; --warn: #a15c00; --warn-bg: #fff1d6;
+    --err: #b3261e; --err-bg: #fde4e2; --off: #6b766f; --off-bg: #eceeed;
+    --P1: #2e8b3e; --P2: #1d4e9e; --P3: #d9661a; --P4: #0f8a7a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 -apple-system, "Sukhumvit Set", "Noto Sans Thai", "Segoe UI", sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--brand-ink);
+    padding: 10px 14px calc(10px) 14px; padding-top: max(10px, env(safe-area-inset-top)); }
+  .bar { display: flex; align-items: center; gap: 10px; }
+  .bar h1 { font-size: 17px; margin: 0; flex: 1; }
+  .who { font-size: 11px; opacity: .85; }
+  .icon-btn { background: rgba(255,255,255,.18); border: 0; color: #fff; border-radius: 10px;
+    padding: 7px 11px; cursor: pointer; }
+  .month { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .month b { font-size: 16px; }
+  main { padding: 12px 12px 90px; max-width: 760px; margin: 0 auto; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .chip { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+    padding: 5px 12px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+  .stat { background: var(--card); border-radius: 12px; padding: 8px; text-align: center; border: 1px solid var(--line); }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { font-size: 11px; color: var(--muted); }
+  .cal { background: var(--card); border-radius: 14px; border: 1px solid var(--line); padding: 8px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .dow { text-align: center; font-size: 11px; color: var(--muted); }
+  .day { aspect-ratio: 1; border-radius: 10px; border: 0; background: #f7f8f7; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; }
+  .day.empty { visibility: hidden; }
+  .day.today { outline: 2px solid var(--brand); }
+  .day .n { font-size: 13px; }
+  .dots { display: flex; gap: 2px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+  .dot.ok { background: var(--ok); } .dot.warn { background: #e0a100; } .dot.err { background: var(--err); }
+  .dot.off { background: #b9c0bb; }
+  .daysec { margin-top: 16px; scroll-margin-top: 120px; }
+  .daysec h2 { font-size: 14px; margin: 0 0 6px 4px; color: var(--muted); font-weight: 600; }
+  .slot { display: flex; gap: 10px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 8px; margin-bottom: 8px; cursor: pointer; align-items: center; }
+  .slot.add { justify-content: center; color: var(--muted); border-style: dashed; min-height: 56px; }
+  .thumb { width: 64px; height: 64px; border-radius: 10px; background: #eef0ee center/cover no-repeat;
+    flex: none; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
+  .info { min-width: 0; flex: 1; }
+  .meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  .pg { color: #fff; border-radius: 6px; padding: 1px 7px; font-weight: 700; font-size: 12px; }
+  .badge { border-radius: 6px; padding: 1px 7px; font-size: 12px; }
+  .b-ok { background: var(--ok-bg); color: var(--ok); } .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-err { background: var(--err-bg); color: var(--err); } .b-off { background: var(--off-bg); color: var(--off); }
+  .cap { font-size: 13px; color: var(--ink); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden; }
+  .fab { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6;
+    background: var(--brand); color: #fff; border: 0; border-radius: 999px; padding: 12px 18px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.2); cursor: pointer; font-weight: 600; }
+  /* แผ่นแก้ไข */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--card);
+    border-radius: 18px 18px 0 0; max-height: 94vh; overflow-y: auto; display: none;
+    padding: 14px 16px max(16px, env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; }
+  .sheet.open, .sheet-bg.open { display: block; }
+  .sheet h3 { margin: 0 0 10px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px;
+    background: #fff; }
+  textarea { min-height: 220px; resize: vertical; }
+  .imgbox { border: 1px dashed var(--line); border-radius: 12px; padding: 8px; text-align: center; }
+  .imgbox img { max-width: 100%; max-height: 320px; border-radius: 8px; display: block; margin: 0 auto 8px; }
+  .btn { border: 0; border-radius: 12px; padding: 11px 14px; cursor: pointer; font-weight: 600; }
+  .btn.primary { background: var(--brand); color: #fff; width: 100%; margin-top: 14px; }
+  .btn.ghost { background: var(--off-bg); }
+  .btn.danger { background: var(--err-bg); color: var(--err); width: 100%; margin-top: 8px; }
+  .note { font-size: 12px; border-radius: 10px; padding: 8px 10px; margin-top: 10px; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 80px; z-index: 20;
+    background: var(--ink); color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 14px;
+    max-width: 92vw; display: none; white-space: pre-line; }
+  .loading { position: fixed; inset: 0; z-index: 30; background: rgba(255,255,255,.7); display: none;
+    align-items: center; justify-content: center; font-weight: 600; }
+  .loading.on { display: flex; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .gen { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+  .gen summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  .gen ol { padding-left: 18px; margin: 8px 0; }
+  .gen textarea { min-height: 140px; font-size: 13px; background: #f7f8f7; }
+  .gen-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .gen-btns .btn { padding: 9px 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>🌴 ปาล์มดี ตารางโพสต์<div class="who"><?= userEmail ?></div></h1>
+    <button class="icon-btn" id="btnSchedule" title="ตั้งเวลาทุกโพสต์ที่พร้อม">⏱ ตั้งเวลา</button>
+    <button class="icon-btn" id="btnRefresh" title="รีเฟรช">↻</button>
+  </div>
+  <div class="month">
+    <button class="icon-btn" id="prevM">‹</button>
+    <b id="monthLabel"></b>
+    <button class="icon-btn" id="nextM">›</button>
+  </div>
+</header>
+
+<main>
+  <div class="chips" id="pageChips"></div>
+  <div class="stats" id="stats"></div>
+  <div class="cal"><div class="cal-grid" id="cal"></div></div>
+  <div id="days"></div>
+</main>
+
+<button class="fab" id="fabAdd">＋ เพิ่มโพสต์</button>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <h3><span id="edTitle">แก้ไขโพสต์</span><button class="btn ghost" id="edClose">ปิด</button></h3>
+  <div id="edStatus"></div>
+  <div class="row2">
+    <div><label>เพจ</label><select id="edPage"></select></div>
+    <div><label>วันที่</label><input type="date" id="edDate"></div>
+    <div><label>เวลา</label><input type="time" id="edTime" step="300"></div>
+  </div>
+  <label>รูป</label>
+  <div class="imgbox">
+    <img id="edImg" alt="" style="display:none">
+    <div class="muted" id="edImgNote">ยังไม่มีรูป</div>
+    <input type="file" id="edFile" accept="image/*" style="display:none">
+    <button class="btn ghost" id="edPick" type="button">📷 เลือกรูป / ถ่ายรูป</button>
+  </div>
+  <details class="gen">
+    <summary>🎨 สร้างรูปด้วย ChatGPT / Gemini (ใช้แพ็กเกจที่จ่ายอยู่แล้ว)</summary>
+    <ol class="muted">
+      <li>กด "คัดลอกคำสั่ง" แล้วเปิด ChatGPT หรือ Gemini</li>
+      <li>วางคำสั่ง แนบรูปถุงสินค้าจริงไปด้วย แล้วสร้างรูป</li>
+      <li>บันทึกรูปลงมือถือ แล้วกลับมากด "📷 เลือกรูป" ด้านบน</li>
+    </ol>
+    <textarea id="edPrompt" readonly></textarea>
+    <div class="gen-btns">
+      <button class="btn ghost" id="edCopy" type="button">📋 คัดลอกคำสั่ง</button>
+      <button class="btn ghost" type="button" onclick="window.open('https://chatgpt.com/','_blank')">เปิด ChatGPT</button>
+      <button class="btn ghost" type="button" onclick="window.open('https://gemini.google.com/app','_blank')">เปิด Gemini</button>
+    </div>
+  </details>
+  <label>แคปชั่น <span class="muted" id="edCount"></span></label>
+  <textarea id="edCaption" placeholder="พิมพ์แคปชั่น..."></textarea>
+  <button class="btn primary" id="edSave">บันทึกและตั้งเวลา</button>
+  <button class="btn danger" id="edCancel">ยกเลิกโพสต์นี้</button>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="loading" id="loading">กำลังทำงาน...</div>
+
+<script>
+const S = {
+  data: null, ym: null, filter: 'all', thumbs: {}, editing: null, newImage: null,
+};
+const $ = (id) => document.getElementById(id);
+const PAGE_COLORS = { P1: 'var(--P1)', P2: 'var(--P2)', P3: 'var(--P3)', P4: 'var(--P4)' };
+
+// ---------- เรียกฝั่งเซิร์ฟเวอร์
+function call(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(e))[fn](...args);
+  });
+}
+function busy(on, text) { $('loading').textContent = text || 'กำลังทำงาน...'; $('loading').classList.toggle('on', on); }
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.style.display = 'none'), ms || 3500);
+}
+function errMsg(e) { return (e && e.message) ? e.message : String(e); }
+
+// ---------- สถานะ
+function kindOf(p) {
+  if (p.status === 'ตั้งเวลาแล้ว') return 'ok';
+  if (p.status === 'ยกเลิกแล้ว') return 'off';
+  if (!p.imageId && !p.caption) return 'warn';
+  if (p.status === 'ผิดพลาด' && /ไม่พบรูป/.test(p.note)) return 'warn';
+  if (p.status === 'ผิดพลาด') return 'err';
+  return 'warn';
+}
+function badge(p) {
+  const k = kindOf(p);
+  const text = { ok: 'ตั้งเวลาแล้ว', off: 'ยกเลิกแล้ว', err: 'ผิดพลาด' }[k] ||
+    (/ไม่พบรูป/.test(p.note) || !p.imageId ? 'รอรูป' : (p.status || 'รอตั้งเวลา'));
+  return `<span class="badge b-${k}">${text}</span>`;
+}
+
+// ---------- วันที่
+const pad = (n) => String(n).padStart(2, '0');
+function todayYmd() {
+  const d = new Date(Date.now() + 7 * 3600e3); // เวลาไทย
+  return d.toISOString().slice(0, 10);
+}
+function monthLabel(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+}
+function dayLabel(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' });
+}
+function shiftMonth(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1);
+}
+
+// ---------- โหลด / วาด
+async function load() {
+  busy(true, 'กำลังโหลด...');
+  try {
+    S.data = await call('api_getData');
+    if (!S.ym) {
+      const t = todayYmd().slice(0, 7);
+      const months = [...new Set(S.data.posts.map((p) => p.date.slice(0, 7)).filter(Boolean))].sort();
+      S.ym = months.includes(t) || !months.length ? t : months[0];
+    }
+    render();
+  } catch (e) { toast('โหลดไม่สำเร็จ: ' + errMsg(e), 6000); }
+  busy(false);
+}
+
+function visiblePosts() {
+  return S.data.posts.filter((p) => p.date.startsWith(S.ym) && (S.filter === 'all' || p.page === S.filter));
+}
+
+function render() {
+  $('monthLabel').textContent = monthLabel(S.ym);
+  // ชิปเพจ
+  const chips = [{ key: 'all', name: 'ทุกเพจ' }].concat(S.data.pages);
+  $('pageChips').innerHTML = chips.map((c) =>
+    `<button class="chip ${S.filter === c.key ? 'on' : ''}" data-k="${c.key}">${c.key === 'all' ? c.name : c.key + ' · ' + esc(short(c.name))}</button>`).join('');
+  $('pageChips').querySelectorAll('.chip').forEach((b) => (b.onclick = () => { S.filter = b.dataset.k; render(); }));
+
+  const posts = visiblePosts();
+  const cnt = { ok: 0, warn: 0, err: 0, off: 0 };
+  posts.forEach((p) => cnt[kindOf(p)]++);
+  $('stats').innerHTML =
+    `<div class="stat"><b style="color:var(--ok)">${cnt.ok}</b><span>ตั้งเวลาแล้ว</span></div>` +
+    `<div class="stat"><b style="color:var(--warn)">${cnt.warn}</b><span>รอรูป/รอตั้ง</span></div>` +
+    `<div class="stat"><b style="color:var(--err)">${cnt.err}</b><span>ผิดพลาด</span></div>` +
+    `<div class="stat"><b style="color:var(--off)">${cnt.off}</b><span>ยกเลิก</span></div>`;
+
+  // ปฏิทินย่อ
+  const [y, m] = S.ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1).getDay();
+  const nDays = new Date(y, m, 0).getDate();
+  const today = todayYmd();
+  let html = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((d) => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < first; i++) html += '<div class="day empty"></div>';
+  for (let d = 1; d <= nDays; d++) {
+    const ymd = S.ym + '-' + pad(d);
+    const dayPosts = posts.filter((p) => p.date === ymd);
+    const dots = dayPosts.slice(0, 8).map((p) => `<span class="dot ${kindOf(p)}"></span>`).join('');
+    html += `<button class="day ${ymd === today ? 'today' : ''}" data-d="${ymd}"><span class="n">${d}</span><span class="dots">${dots}</span></button>`;
+  }
+  $('cal').innerHTML = html;
+  $('cal').querySelectorAll('.day[data-d]').forEach((b) => (b.onclick = () => {
+    const el = document.getElementById('d-' + b.dataset.d); if (el) el.scrollIntoView({ behavior: 'smooth' });
+  }));
+
+  // รายการรายวัน
+  const pages = S.filter === 'all' ? S.data.pages.map((p) => p.key) : [S.filter];
+  let out = '';
+  for (let d = 1; d <= nDays; d++) {
+    const ymd = S.ym + '-' + pad(d);
+    const dayPosts = posts.filter((p) => p.date === ymd);
+    if (ymd < today && !dayPosts.length) continue;
+    const times = [...new Set(S.data.times.concat(dayPosts.map((p) => p.time)))].sort();
+    let slots = '';
+    times.forEach((t) => pages.forEach((pg) => {
+      const list = dayPosts.filter((p) => p.time === t && p.page === pg);
+      if (list.length) list.forEach((p) => (slots += slotHtml(p)));
+      else if (ymd >= today && S.data.times.includes(t)) {
+        slots += `<div class="slot add" data-new="${pg}|${ymd}|${t}">＋ ${pg} · ${t} ยังไม่มีโพสต์</div>`;
+      }
+    }));
+    out += `<section class="daysec" id="d-${ymd}" data-day="${ymd}"><h2>${dayLabel(ymd)}</h2>${slots}</section>`;
+  }
+  $('days').innerHTML = out || '<p class="muted">ยังไม่มีโพสต์ในเดือนนี้</p>';
+  $('days').querySelectorAll('.slot[data-row]').forEach((el) => (el.onclick = () => openEditor(Number(el.dataset.row))));
+  $('days').querySelectorAll('.slot[data-new]').forEach((el) => (el.onclick = () => {
+    const [page, date, time] = el.dataset.new.split('|'); openEditor(null, { page, date, time });
+  }));
+  observeThumbs();
+}
+
+function slotHtml(p) {
+  const th = p.imageId && S.thumbs[p.imageId];
+  const style = th ? `style="background-image:url('${th}')"` : '';
+  const ph = p.imageId ? (th ? '' : '…') : 'ไม่มีรูป';
+  return `<div class="slot" data-row="${p.row}">
+    <div class="thumb" data-img="${p.imageId || ''}" ${style}>${ph}</div>
+    <div class="info">
+      <div class="meta"><span class="pg" style="background:${PAGE_COLORS[p.page] || '#555'}">${esc(p.page)}</span>
+        <b>${p.time}</b>${badge(p)}</div>
+      <div class="cap">${esc(p.caption) || '<span class="muted">(ยังไม่มีแคปชั่น)</span>'}</div>
+    </div></div>`;
+}
+
+// โหลดรูปย่อเฉพาะวันที่เลื่อนมาเห็น
+let observer;
+function observeThumbs() {
+  if (observer) observer.disconnect();
+  observer = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    observer.unobserve(en.target);
+    const ids = [...en.target.querySelectorAll('.thumb[data-img]')].map((t) => t.dataset.img)
+      .filter((id) => id && !(id in S.thumbs));
+    if (!ids.length) return;
+    ids.forEach((id) => (S.thumbs[id] = S.thumbs[id] || null));
+    call('api_getThumbs', ids).then((map) => {
+      Object.assign(S.thumbs, map);
+      Object.keys(map).forEach((id) => document.querySelectorAll(`.thumb[data-img="${id}"]`).forEach((t) => {
+        if (map[id]) { t.style.backgroundImage = `url('${map[id]}')`; t.textContent = ''; } else t.textContent = 'มีรูป';
+      }));
+    }).catch(() => {});
+  }), { rootMargin: '200px' });
+  document.querySelectorAll('.daysec').forEach((s) => observer.observe(s));
+}
+
+// ---------- หน้าแก้ไข
+function openEditor(row, preset) {
+  const p = row ? S.data.posts.find((x) => x.row === row) : null;
+  S.editing = p;
+  S.newImage = null;
+  $('edTitle').textContent = p ? 'แก้ไขโพสต์' : 'เพิ่มโพสต์ใหม่';
+  $('edPage').innerHTML = S.data.pages.map((x) => `<option value="${x.key}">${x.key} · ${esc(short(x.name))}</option>`).join('');
+  $('edPage').value = p ? p.page : (preset && preset.page) || (S.filter !== 'all' ? S.filter : S.data.pages[0].key);
+  $('edDate').value = p ? p.date : (preset && preset.date) || todayYmd();
+  $('edTime').value = p ? p.time : (preset && preset.time) || S.data.times[0];
+  $('edCaption').value = p ? p.caption : '';
+  updateCount();
+  $('edPrompt').value = buildPrompt();
+  $('edStatus').innerHTML = p && (p.status || p.note)
+    ? `<div class="note b-${kindOf(p)}">${badge(p)} ${esc(p.note)}</div>` : '';
+  $('edCancel').style.display = p && p.status !== 'ยกเลิกแล้ว' ? 'block' : 'none';
+  $('edSave').textContent = p && p.status === 'ตั้งเวลาแล้ว' ? 'บันทึกการแก้ไข (ตั้งเวลาใหม่)' : 'บันทึกและตั้งเวลา';
+  const img = $('edImg');
+  img.style.display = 'none'; img.src = '';
+  if (p && p.imageId) {
+    $('edImgNote').textContent = 'กำลังโหลดรูป...';
+    if (S.thumbs[p.imageId]) { img.src = S.thumbs[p.imageId]; img.style.display = 'block'; }
+    call('api_getImage', p.imageId).then((url) => {
+      if (S.editing === p && !S.newImage) { img.src = url; img.style.display = 'block'; $('edImgNote').textContent = ''; }
+    }).catch(() => ($('edImgNote').textContent = 'โหลดรูปไม่ได้'));
+  } else {
+    $('edImgNote').textContent = 'ยังไม่มีรูป';
+  }
+  $('sheet').classList.add('open'); $('sheetBg').classList.add('open');
+  $('sheet').scrollTop = 0;
+}
+// โทนสีประจำเพจ (ตามที่วางแผนไว้กับ Gemini)
+const PAGE_THEMES = {
+  P1: 'เขียวสด – ทอง – ขาวสว่าง, สไตล์การ์ดขั้นตอน/อินโฟกราฟิกอ่านง่าย/ภาพสวนแสงแดดจ้า',
+  P2: 'น้ำเงินรอยัล – ฟ้าสว่าง – ทอง, สไตล์ตารางเปรียบเทียบ/เช็กลิสต์/คูปองและโปรเด่นชัด',
+  P3: 'ส้มทอง – แดงทับทิม – ครีมอบอุ่น, สไตล์ภาพชาวสวนปาล์มสมจริง/ทะลายปาล์มสด/ป้ายโปรสีร้อน',
+  P4: 'เขียวมรกต – เหลืองสด – ฟ้าโปร่ง, สไตล์กราฟิกถาม-ตอบ/กล่องพัสดุ-รถส่งด่วน/ตารางราคากระชับ',
+};
+function buildPrompt() {
+  const page = $('edPage').value;
+  const cap = $('edCaption').value.split(/\n\s*\n/)[0].trim().slice(0, 400);
+  return [
+    'สร้างภาพโพสต์ Facebook สัดส่วน 1:1 (1080×1080) ภาษาไทย สำหรับสินค้า "อาหารพืชเข้มข้น ปาล์มดี" ของร้านปุ๋ยน้องพลอย',
+    'โทนสีและสไตล์: ' + (PAGE_THEMES[page] || 'เขียว-ทอง สะอาดตา'),
+    'เนื้อหาหลักของภาพ (สรุปเป็นหัวข้อสั้น อ่านง่าย ตัวใหญ่): ' + cap,
+    'ใช้หน้าถุงสินค้าจริงตามรูปที่แนบ (สูตร 1 ถุงฟ้า, สูตร 2 ถุงส้ม) ห้ามแต่งข้อความบนถุงเอง',
+    'แถบล่างของภาพ: "ร้านปุ๋ยน้องพลอย • โทร. 099 359 8229, 099 629 8229 • LINE: @palmdee"',
+    'ห้ามรับประกันผลลัพธ์เกินจริง สะกดภาษาไทยให้ถูกต้องทุกคำ',
+  ].join('\n');
+}
+async function copyPrompt() {
+  const ta = $('edPrompt');
+  ta.value = buildPrompt();
+  try { await navigator.clipboard.writeText(ta.value); toast('คัดลอกคำสั่งแล้ว ไปวางใน ChatGPT หรือ Gemini ได้เลย'); return; }
+  catch (e) { /* บางเครื่องไม่อนุญาต ใช้วิธีเลือกข้อความแทน */ }
+  ta.removeAttribute('readonly'); ta.select(); ta.setSelectionRange(0, 99999);
+  const ok = document.execCommand && document.execCommand('copy');
+  ta.setAttribute('readonly', '');
+  toast(ok ? 'คัดลอกคำสั่งแล้ว' : 'กดค้างที่กล่องข้อความแล้วเลือก "คัดลอก"');
+}
+
+function closeEditor() { $('sheet').classList.remove('open'); $('sheetBg').classList.remove('open'); S.editing = null; }
+function updateCount() { $('edCount').textContent = $('edCaption').value.length + ' ตัวอักษร'; }
+
+// ย่อรูปในเครื่องก่อนส่ง (ด้านยาวไม่เกิน 2048px)
+function readImage(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = reject;
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = reject;
+      im.onload = () => {
+        const max = 2048, k = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        const url = c.toDataURL('image/jpeg', 0.9);
+        resolve({ url, base64: url.split(',')[1], mimeType: 'image/jpeg' });
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+async function save() {
+  const p = S.editing;
+  const payload = {
+    row: p ? p.row : null,
+    expect: p ? { page: p.page, date: p.date, time: p.time } : null,
+    page: $('edPage').value, date: $('edDate').value, time: $('edTime').value,
+    caption: $('edCaption').value,
+    image: S.newImage ? { base64: S.newImage.base64, mimeType: S.newImage.mimeType } : null,
+  };
+  if (!payload.date || !payload.time) return toast('ใส่วันที่และเวลาให้ครบ');
+  if (!payload.caption.trim() && !payload.image && !(p && p.imageId)) return toast('ต้องมีแคปชั่นหรือรูปอย่างน้อย 1 อย่าง');
+  busy(true, 'กำลังบันทึกและตั้งเวลา...');
+  try {
+    const row = await call('api_savePost', payload);
+    upsert(row);
+    closeEditor(); render();
+    toast(row.status === 'ตั้งเวลาแล้ว' ? '✅ ' + row.note : '⚠️ บันทึกแล้ว แต่ยังตั้งเวลาไม่ได้\n' + row.note, 6000);
+  } catch (e) { toast('บันทึกไม่สำเร็จ: ' + errMsg(e), 7000); }
+  busy(false);
+}
+
+async function cancelPost() {
+  const p = S.editing;
+  if (!p || !confirm('ยกเลิกโพสต์ ' + p.page + ' ' + p.date + ' ' + p.time + ' ?\nถ้าตั้งเวลาไว้แล้วจะถูกลบออกจาก Facebook')) return;
+  busy(true, 'กำลังยกเลิก...');
+  try {
+    const row = await call('api_cancelPost', { row: p.row, expect: { page: p.page, date: p.date, time: p.time } });
+    upsert(row); closeEditor(); render(); toast('ยกเลิกโพสต์แล้ว');
+  } catch (e) { toast('ยกเลิกไม่สำเร็จ: ' + errMsg(e), 7000); }
+  busy(false);
+}
+
+function upsert(row) {
+  const i = S.data.posts.findIndex((x) => x.row === row.row);
+  if (i >= 0) S.data.posts[i] = row; else S.data.posts.push(row);
+}
+
+function esc(s) { return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function short(s) { s = String(s || ''); return s.length > 22 ? s.slice(0, 22) + '…' : s; }
+
+// ---------- ปุ่ม
+$('prevM').onclick = () => { S.ym = shiftMonth(S.ym, -1); render(); window.scrollTo(0, 0); };
+$('nextM').onclick = () => { S.ym = shiftMonth(S.ym, 1); render(); window.scrollTo(0, 0); };
+$('btnRefresh').onclick = load;
+$('btnSchedule').onclick = async () => {
+  busy(true, 'กำลังตั้งเวลาทุกโพสต์ที่พร้อม...');
+  try { const msg = await call('api_scheduleAll'); toast(msg, 6000); await load(); }
+  catch (e) { toast('ตั้งเวลาไม่สำเร็จ: ' + errMsg(e), 7000); }
+  busy(false);
+};
+$('fabAdd').onclick = () => openEditor(null);
+$('edClose').onclick = closeEditor;
+$('sheetBg').onclick = closeEditor;
+$('edCaption').oninput = updateCount;
+$('edPick').onclick = () => $('edFile').click();
+$('edFile').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    S.newImage = await readImage(f);
+    $('edImg').src = S.newImage.url; $('edImg').style.display = 'block';
+    $('edImgNote').textContent = 'รูปใหม่ (จะอัปโหลดตอนกดบันทึก)';
+  } catch (e) { toast('อ่านรูปไม่ได้'); }
+  ev.target.value = '';
+};
+$('edCopy').onclick = copyPrompt;
+$('edPage').onchange = () => ($('edPrompt').value = buildPrompt());
+$('edSave').onclick = save;
+$('edCancel').onclick = cancelPost;
+
+load();
+</script>
+</body>
+</html>
