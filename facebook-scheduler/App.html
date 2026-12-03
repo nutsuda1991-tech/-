@@ -12,7 +12,7 @@
     --P1: #2e8b3e; --P2: #1d4e9e; --P3: #d9661a; --P4: #0f8a7a;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink);
+  html, body { margin: 0; background: var(--bg); color: var(--ink); max-width: 100%; overflow-x: hidden;
     font: 15px/1.45 -apple-system, "Sukhumvit Set", "Noto Sans Thai", "Segoe UI", sans-serif; }
   button, input, select, textarea { font: inherit; color: inherit; }
   header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--brand-ink);
@@ -25,24 +25,24 @@
   .month { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
   .month b { font-size: 16px; }
   main { padding: 12px 12px 90px; max-width: 760px; margin: 0 auto; }
-  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .chips { max-width: 100%; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
   .chip { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px;
     padding: 5px 12px; cursor: pointer; font-size: 13px; white-space: nowrap; }
   .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
-  .stat { background: var(--card); border-radius: 12px; padding: 8px; text-align: center; border: 1px solid var(--line); }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+  .stat { min-width: 0; background: var(--card); border-radius: 12px; padding: 8px; text-align: center; border: 1px solid var(--line); }
   .stat b { display: block; font-size: 18px; }
   .stat span { font-size: 11px; color: var(--muted); }
   .cal { background: var(--card); border-radius: 14px; border: 1px solid var(--line); padding: 8px; }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
   .dow { text-align: center; font-size: 11px; color: var(--muted); }
-  .day { aspect-ratio: 1; border-radius: 10px; border: 0; background: #f7f8f7; cursor: pointer;
+  .day { min-width: 0; overflow: hidden; aspect-ratio: 1; border-radius: 10px; border: 0; background: #f7f8f7; cursor: pointer;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; }
   .day.empty { visibility: hidden; }
   .day.today { outline: 2px solid var(--brand); }
   .day .n { font-size: 13px; }
-  .dots { display: flex; gap: 2px; }
-  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+  .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 30px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
   .dot.ok { background: var(--ok); } .dot.warn { background: #e0a100; } .dot.err { background: var(--err); }
   .dot.off { background: #b9c0bb; }
   .daysec { margin-top: 16px; scroll-margin-top: 120px; }
@@ -70,9 +70,11 @@
     padding: 14px 16px max(16px, env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; }
   .sheet.open, .sheet-bg.open { display: block; }
   .sheet h3 { margin: 0 0 10px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+  .row2 > div:first-child { grid-column: 1 / -1; }
+  .row2 > div { min-width: 0; }
   label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
-  input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px;
+  input, select, textarea { width: 100%; min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px;
     background: #fff; }
   textarea { min-height: 220px; resize: vertical; }
   .imgbox { border: 1px dashed var(--line); border-radius: 12px; padding: 8px; text-align: center; }
@@ -93,7 +95,7 @@
   .gen summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   .gen ol { padding-left: 18px; margin: 8px 0; }
   .gen textarea { min-height: 140px; font-size: 13px; background: #f7f8f7; }
-  .gen-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .gen-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
   .gen-btns .btn { padding: 9px 6px; font-size: 13px; }
 </style>
 </head>
