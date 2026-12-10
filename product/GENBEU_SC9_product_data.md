@@ -13,32 +13,43 @@
 | ผู้ผลิต (OEM) | บริษัท ฟู้ดแมททริกซ์ โกลบอล จำกัด (FG Global) 9/16 ถ.ลาดกระบัง แขวงลาดกระบัง เขตลาดกระบัง กรุงเทพฯ 10520 · www.fgglobal.co.th |
 | เทคโนโลยี | CMT Fusion Technology™ / Cell Matrix Technology® (CellMatrix®) |
 | บรรจุ | 14 แคปซูล/กล่อง (7 แคปซูล × 2 แผงบลิสเตอร์) |
-| น้ำหนักสาร | **495 mg ต่อแคปซูล** (ผู้ใช้ยืนยัน 10 ธ.ค. 2569; สื่อ FG เขียน 475 mg) |
+| น้ำหนักสาร | **495 mg ต่อแคปซูล** แคปซูลเบอร์ 0 (ใบเสนอ FG; สื่อ Fast Track เขียน 475 mg) |
 | วัตถุดิบหลัก | นำเข้าจาก USA และ Singapore |
 | รางวัลที่อ้าง | Dubai Longevity Award 2025 – Silver (Fast Track P1+P2); Bio A Booster Complex – Silver, DIS Dubai International Invention Show 2025 (ของ FG) |
 | Tagline บนกล่อง GENBÉU | "The Science of Beauty & Recovery" · Skin Regeneration · Cellular Recovery · Overall Wellness · U.S.A. Technology · High Absorption · Clinical Grade |
 | ตำแหน่งสินค้า (ตามสื่อ OEM) | โภชนเภสัชภัณฑ์เพื่อการฟื้นฟูแผลรอบการผ่าตัดศัลยกรรม (Perioperative Wound Healing) – สำหรับเภสัชกรและบุคลากรทางการแพทย์ |
 
-## 2. สูตร 11 ชนิด ต่อ 1 แคปซูล
+## 2. สูตร GENBÉU SC9 (ยืนยันจากใบเสนอสูตร/ราคาของ FG ที่ผู้ใช้ส่งมา 10 ธ.ค. 2569)
 
-| # | ส่วนประกอบ | mg |
-|---|---|---|
-| 1 | CMT Beet Root Extract (Provide TMG) | 150 |
-| 2 | CMT Quercetin | 100 |
-| 3 | CMT Beta Glucan จากเห็ด | 80 |
-| 4 | CMT Magnesium Bisglycinate 20% (Almond Extract) | 30 |
-| 5 | CMT Grape Skin 25% | 25 |
-| 6 | CMT Sea Buckthorn Powder 10:1 | 25 |
-| 7 | CMT 7 Berry (Berry Blend) | 20 |
-| 8 | CMT Zinc Bisglycinate 30% | 10 |
-| 9 | CMT Liposomal Quercetin | 10 |
-| 10 | CMT Citrus (Melon Extract) | 10 |
-| 11 | CMT Aloe Vera | 10 |
-| | **รวมตามตาราง (สื่อ FG)** | **470** (สื่อเขียน Total 475 mg) |
-| | **สูตร GENBÉU SC9 ที่ยืนยัน** | **495** |
+| # | ส่วนประกอบ | mg/แคปซูล | สื่อ Fast Track P1+P2 (เทียบ) |
+|---|---|---|---|
+| 1 | Beet Root Extract (Provide TMG) | 150 | 150 |
+| 2 | Quercetin | 100 | 100 |
+| 3 | Liposomal Quercetin | 10 | 10 |
+| 4 | 7 Berry | 20 | 20 |
+| 5 | Magnesium Bisglycinate 20% (Almond Extract) | 30 | 30 |
+| 6 | Beta Glucan จากเห็ด | 80 | 80 |
+| 7 | Zinc Bisglycinate 30% | **20** | 10 |
+| 8 | Sea Buckthorn Powder 10:1 | 25 | 25 |
+| 9 | Citrus (Melon Extract) | **20** | 10 |
+| 10 | **Liposomal** Grape Skin | **30** | Grape Skin 25% 25 |
+| 11 | Aloe Vera | 10 | 10 |
+| | **รวม** | **495 mg** | 470 (สื่อเขียน 475) |
 
-✅ ผู้ใช้ยืนยันสูตร GENBÉU SC9 = **495 mg/แคปซูล** (10 ธ.ค. 2569)
-⚠️ ส่วนต่าง 25 mg จากตาราง (470) ยังไม่ทราบว่าเป็นสารใด/ปรับปริมาณตัวไหน — ขอ spec sheet สูตร 495 mg จาก FG เพื่อใช้ทำฉลากและยื่น อย.
+ส่วนต่าง +25 mg มาจาก Zinc +10, Citrus +10, Grape Skin เปลี่ยนเป็น Liposomal และ +5
+→ สื่อเดิมของ FG ใช้กับ SC9 ตรงๆ ไม่ได้ ต้องแก้ตัวเลข Zinc / Citrus / Grape Skin และยอดรวม
+
+### ข้อมูลการผลิตและราคา OEM (ใบเสนอ FG)
+| หัวข้อ | รายละเอียด |
+|---|---|
+| ขนาดแคปซูล | เบอร์ 0 |
+| บรรจุ | แผงละ 7 แคปซูล × 2 แผง/กล่อง = 14 แคปซูล |
+| MOQ 60,000 แคปซูล | 88 บาท/กล่อง → 4,286 กล่อง |
+| MOQ 100,000 แคปซูล | 85 บาท/กล่อง → 7,143 กล่อง |
+| ราคานี้รวม | แผงอลูมิเนียม 7 แคปซูล, ฟอยด์หลังแผงไม่สกรีน, ซองอลูมิเนียมไม่สกรีน, กันชื้น, กล่องนอกแบบมาตรฐาน, ค่าขึ้นทะเบียน อย. |
+| ราคานี้ไม่รวม | ค่าจดทะเบียนฮาลาล, **VAT 7%** |
+
+⚠️ ราคา 88/85 บาท **ยังไม่รวม VAT** (88 + 7% = 94.16; 85 + 7% = 90.95 บาท/กล่อง) — ต่างจากที่บันทึกไว้เดิมว่า "รวม VAT"
 
 ## 3. 5 กลไกหลัก (Multi-Target Mechanism)
 
@@ -95,4 +106,4 @@
 - โปสเตอร์ GENBÉU ยังมีโลโก้ FG Global / "Pharma Nutrition" อยู่มุมบน → ต้องตัดสินใจว่าจะใส่ "ผลิตโดย FG" หรือใช้แบรนด์เราเท่านั้น
 - กราฟเขียน "Cellmatrix – UPS Group" ที่ถูกคือ USP
 - สื่อสะกด "ฟู้ดแมทริกซ์" (ท ตัวเดียว) แต่ชื่อนิติบุคคลที่ผู้ใช้ยืนยันคือ "ฟู้ดแมททริกซ์"
-- สื่อ FG เขียน 475 mg ต้องเปลี่ยนเป็น 495 mg ในสื่อของ GENBÉU (ดูข้อ 2)
+- สื่อ FG เขียน 475 mg และ Zinc 10 / Citrus 10 / Grape Skin 25% 25 — ต้องเปลี่ยนเป็นสูตร SC9 (495 mg, Zinc 20, Citrus 20, Liposomal Grape Skin 30) ในสื่อของ GENBÉU (ดูข้อ 2)
