@@ -214,7 +214,7 @@ function buildContext_() {
   const nowSec = Math.floor(Date.now() / 1000);
   return {
     pages: readPages_(),
-    folder: getImageFolder_(),
+    index: null, // ชื่อไฟล์รูป -> id สร้างเมื่อต้องใช้ครั้งแรก
     props: PropertiesService.getScriptProperties(),
     ssTz: SpreadsheetApp.getActive().getSpreadsheetTimeZone(),
     minSec: nowSec + CONFIG.MIN_MINUTES_AHEAD * 60,
@@ -234,7 +234,7 @@ function evaluateRow_(row, timeText, ctx, doPost) {
     const caption = String(row[COL.CAPTION - 1]).trim();
     const imageVal = String(row[COL.IMAGE - 1]).trim();
     if (!caption && !imageVal) throw new Error('ไม่มีทั้งแคปชั่นและรูป');
-    const image = imageVal ? resolveImage_(imageVal, ctx.folder) : null;
+    const image = imageVal ? resolveImage_(imageVal, ctx) : null;
 
     if (ts < ctx.minSec) throw new Error('เลยเวลาแล้ว (ต้องตั้งล่วงหน้าอย่างน้อย ' + CONFIG.MIN_MINUTES_AHEAD + ' นาที)');
     if (ts > ctx.maxSec) {
@@ -324,24 +324,63 @@ function readPages_() {
   return map;
 }
 
-function getImageFolder_() {
-  const raw = PropertiesService.getScriptProperties().getProperty('IMAGE_FOLDER_ID');
-  if (!raw) return null;
-  const m = raw.match(/folders\/([\w-]+)/);
-  return DriveApp.getFolderById(m ? m[1] : raw.trim());
+/**
+ * โฟลเดอร์รูปทั้งหมดจาก IMAGE_FOLDER_ID
+ * ใส่ได้หลายโฟลเดอร์ คั่นด้วย , (ลิงก์หรือ ID ก็ได้) ระบบจะค้นโฟลเดอร์ย่อยทุกชั้นด้วย
+ */
+function getImageFolders_() {
+  const raw = PropertiesService.getScriptProperties().getProperty('IMAGE_FOLDER_ID') || '';
+  return raw.split(/[\s,]+/).filter(String).map(function (part) {
+    const m = part.match(/folders\/([\w-]+)/);
+    return DriveApp.getFolderById(m ? m[1] : part);
+  });
 }
 
-/** รับชื่อไฟล์ในโฟลเดอร์รูป, ลิงก์ Drive หรือ File ID */
-function resolveImage_(val, folder) {
+/** โฟลเดอร์หลัก (ตัวแรก) ใช้เก็บรูปที่อัปโหลดจากแอป */
+function getImageFolder_() {
+  return getImageFolders_()[0] || null;
+}
+
+/**
+ * ชื่อไฟล์ -> file id ของรูปทุกไฟล์ในโฟลเดอร์รูปและโฟลเดอร์ย่อยทุกชั้น
+ * ถ้าชื่อซ้ำกันหลายที่ ใช้ไฟล์ที่แก้ไขล่าสุด
+ */
+function buildImageIndex_() {
+  const index = {};
+  const updated = {};
+  const seen = {};
+  const queue = getImageFolders_();
+  while (queue.length) {
+    const folder = queue.shift();
+    const fid = folder.getId();
+    if (seen[fid]) continue;
+    seen[fid] = true;
+    const files = folder.getFiles();
+    while (files.hasNext()) {
+      const f = files.next();
+      const name = f.getName();
+      const t = f.getLastUpdated().getTime();
+      if (!(name in index) || t > updated[name]) { index[name] = f.getId(); updated[name] = t; }
+    }
+    const subs = folder.getFolders();
+    while (subs.hasNext()) queue.push(subs.next());
+  }
+  return index;
+}
+
+/** รับชื่อไฟล์ในโฟลเดอร์รูป (รวมโฟลเดอร์ย่อย), ลิงก์ Drive หรือ File ID */
+function resolveImage_(val, ctx) {
   const m = val.match(/\/d\/([\w-]{20,})/) || val.match(/[?&]id=([\w-]{20,})/);
   if (m) return DriveApp.getFileById(m[1]);
   if (/^[\w-]{25,}$/.test(val)) {
     try { return DriveApp.getFileById(val); } catch (e) { /* ไม่ใช่ ID ลองหาตามชื่อต่อ */ }
   }
-  if (!folder) throw new Error('ยังไม่ได้ใส่ IMAGE_FOLDER_ID ใน Script Properties จึงหารูป "' + val + '" ไม่ได้');
-  const it = folder.getFilesByName(val);
-  if (it.hasNext()) return it.next();
-  throw new Error('ไม่พบรูป "' + val + '" ในโฟลเดอร์รูป');
+  if (!ctx.index) ctx.index = buildImageIndex_(); // สร้างครั้งเดียวต่อรอบ
+  if (ctx.index[val]) return DriveApp.getFileById(ctx.index[val]);
+  if (!PropertiesService.getScriptProperties().getProperty('IMAGE_FOLDER_ID')) {
+    throw new Error('ยังไม่ได้ใส่ IMAGE_FOLDER_ID ใน Script Properties จึงหารูป "' + val + '" ไม่ได้');
+  }
+  throw new Error('ไม่พบรูป "' + val + '" ในโฟลเดอร์รูป (ค้นรวมโฟลเดอร์ย่อยแล้ว)');
 }
 
 /** วันที่ + เวลา (เวลาไทย) -> unix seconds */

@@ -245,17 +245,9 @@ function rowToClient_(rowNum, v, d, ssTz, index) {
   };
 }
 
-/** ชื่อไฟล์ในโฟลเดอร์รูป -> file id */
+/** ชื่อไฟล์ในโฟลเดอร์รูป (รวมโฟลเดอร์ย่อย) -> file id */
 function folderIndex_() {
-  const index = {};
-  const folder = getImageFolder_();
-  if (!folder) return index;
-  const it = folder.getFiles();
-  while (it.hasNext()) {
-    const f = it.next();
-    index[f.getName()] = f.getId();
-  }
-  return index;
+  return buildImageIndex_();
 }
 
 function imageIdOf_(val, index) {
